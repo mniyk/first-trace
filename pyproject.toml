@@ -1,0 +1,17 @@
+[project]
+name = "first-trace"
+version = "0.1.0"
+description = "A LangGraph agent that performs first-response incident investigation from alerts using logs, metrics, and traces"
+readme = "README.md"
+authors = [
+    { name = "mniyk", email = "my.name.is.yohei.kono@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+first-trace = "first_trace:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
