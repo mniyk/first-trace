@@ -1,16 +1,22 @@
 from inspect import cleandoc
-from typing import TypedDict
+from operator import add
+from typing import Annotated, Literal, TypedDict
 
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
 
 from first_trace.config import OLLAMA_BASE_URL, OLLAMA_MODEL
 
 
 class State(TypedDict):
     alert: str
-    results: list[str]
+    results: Annotated[list[str], add]
     next_check: str
+
+
+class Plan(BaseModel):
+    next_check: Literal["Prometheus", "OpenSearch", "Jaeger"]
 
 
 def plan(state: State):
@@ -26,15 +32,21 @@ def plan(state: State):
 
     アラート: {state["alert"]}
     これまでの結果: {state["results"]}""")
-    response = model.invoke(prompt)
-    return {"next_check": response.content}
+    response = Plan.model_validate(model.with_structured_output(Plan).invoke(prompt))
+    return {"next_check": response.next_check}
+
+
+def check(state: State):
+    return {"results": [f"{state['next_check']}: GetAdsでエラーが出ている"]}
 
 
 graph = (
     StateGraph(State)
     .add_node(plan)
+    .add_node(check)
     .add_edge(START, "plan")
-    .add_edge("plan", END)
+    .add_edge("plan", "check")
+    .add_edge("check", END)
     .compile()
 )
 
